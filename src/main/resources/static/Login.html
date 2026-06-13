@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yufiz - Đăng Nhập & Đăng Ký</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #71b7e6, #9b59b6);
+            height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .wrapper {
+            background: #fff;
+            width: 100%;
+            max-width: 450px;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        h2 {
+            margin-top: 0;
+            color: #2c3e50;
+            text-align: center;
+            font-size: 26px;
+            margin-bottom: 25px;
+            font-weight: 700;
+        }
+        .form-group {
+            margin-bottom: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        label {
+            font-weight: 600;
+            font-size: 14px;
+            color: #34495e;
+        }
+        input, textarea {
+            padding: 11px 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 15px;
+            outline: none;
+            transition: 0.2s;
+        }
+        input:focus, textarea:focus {
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+        button {
+            width: 100%;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 13px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: 0.2s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .toggle-link {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+        .toggle-link span {
+            color: #3498db;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .toggle-link span:hover {
+            text-decoration: underline;
+        }
+        .msg-box {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            display: none;
+            font-weight: 500;
+        }
+        .success-style { background-color: #def7ec; color: #03543f; border: 1px solid #bdf2d5; }
+        .error-style { background-color: #fde8e8; color: #9b1c1c; border: 1px solid #f8b4b4; }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <div id="loginFormSection">
+        <h2>🔑 Đăng Nhập Yufiz</h2>
+        <div class="form-group">
+            <label>Số điện thoại hoặc Email:</label>
+            <input type="text" id="loginUsername" placeholder="Nhập SĐT hoặc Email đăng ký...">
+        </div>
+        <div class="form-group">
+            <label>Mật khẩu:</label>
+            <input type="password" id="loginPassword" placeholder="Nhập mật khẩu...">
+        </div>
+        <button onclick="executeLogin()">Đăng Nhập Hệ Thống</button>
+        <div id="loginMessage" class="msg-box"></div>
+
+        <div class="toggle-link">
+            Chưa có tài khoản? <span onclick="switchSection('register')">Đăng ký ngay</span>
+        </div>
+    </div>
+
+    <div id="registerFormSection" style="display: none;">
+        <h2>👤 Đăng Ký Tài Khoản</h2>
+        <div class="form-group">
+            <label>Họ và Tên:</label>
+            <input type="text" id="regName" >
+        </div>
+        <div class="form-group">
+            <label>Số điện thoại:</label>
+            <input type="text" id="regPhone" >
+        </div>
+        <div class="form-group">
+            <label>Email:</label>
+            <input type="email" id="regEmail" >
+        </div>
+        <div class="form-group">
+            <label>Mật khẩu:</label>
+            <input type="password" id="regPassword" >
+        </div>
+        <div class="form-group">
+            <label>Nhập lại mật khẩu:</label>
+            <input type="password" id="regConfirmPassword" >
+        </div>
+
+        <button onclick="executeRegister()" style="background-color: #2ecc71;">Xác Nhận Đăng Ký</button>
+        <div id="regMessage" class="msg-box"></div>
+
+        <div class="toggle-link">
+            Đã có tài khoản rồi? <span onclick="switchSection('login')">Quay lại Đăng nhập</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_BASE = "http://localhost:8080/api/v1/users";
+
+    // Hàm chuyển đổi mượt mà giữa form Đăng nhập và Đăng ký
+    function switchSection(target) {
+        const loginSec = document.getElementById("loginFormSection");
+        const regSec = document.getElementById("registerFormSection");
+
+        // Ẩn hộp thông báo cũ khi chuyển form
+        document.getElementById("loginMessage").style.display = "none";
+        document.getElementById("regMessage").style.display = "none";
+
+        if(target === 'register') {
+            loginSec.style.display = "none";
+            regSec.style.display = "block";
+        } else {
+            loginSec.style.display = "block";
+            regSec.style.display = "none";
+        }
+    }
+
+    // XỬ LÝ GỌI API ĐĂNG KÝ
+    async function executeRegister() {
+        const msgBox = document.getElementById("regMessage");
+
+        // 1. Bốc mật khẩu và mật khẩu nhập lại ra (Sửa đúng ID: regPasswordAgain)
+        const password = document.getElementById("regPassword").value;
+        const confirmPassword = document.getElementById("regPasswordAgain").value;
+
+        // 2. CHẶN TRƯỚC: Kiểm tra xem hai mật khẩu có khớp nhau không
+        if (password !== confirmPassword) {
+            msgBox.style.display = "block";
+            msgBox.className = "msg-box error-style";
+            msgBox.innerText = "❌ Mật khẩu xác nhận không trùng khớp! Vui lòng kiểm tra lại.";
+            return; // Chặn đứng luồng tại đây, không chạy xuống code bên dưới nữa
+        }
+
+        // 3. Sau khi pass qua bước check, mới gom dữ liệu đóng gói payload
+        const payload = {
+            fullName: document.getElementById("regName").value,
+            phone: document.getElementById("regPhone").value,
+            email: document.getElementById("regEmail").value,
+            password: password // Lấy biến password đã check ở trên
+        };
+
+        // 4. Tiến hành bắn API sang Spring Boot Backend như cũ
+        try {
+            const response = await fetch(`${API_BASE}/register`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+
+            msgBox.style.display = "block";
+            if (data.status === "SUCCESS") {
+                msgBox.className = "msg-box success-style";
+                msgBox.innerHTML = `🎉 Đăng ký thành công!<br>🆔 UUID: ${data.userId}<br>🎫 Mã cá nhân: ${data.yourReferralCode}`;
+            } else {
+                msgBox.className = "msg-box error-style";
+                msgBox.innerText = `❌ Lỗi: ${data.message}`;
+            }
+        } catch (error) {
+            msgBox.style.display = "block";
+            msgBox.className = "msg-box error-style";
+            msgBox.innerText = "❌ Lỗi kết nối đến Server Spring Boot!";
+        }
+    }
+
+    // XỬ LÝ GỌI API ĐĂNG NHẬP
+    async function executeLogin() {
+        const payload = {
+            username: document.getElementById("loginUsername").value,
+            password: document.getElementById("loginPassword").value
+        };
+        const msgBox = document.getElementById("loginMessage");
+
+        try {
+            const response = await fetch(`${API_BASE}/login`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+
+            msgBox.style.display = "block";
+            if (data.status === "SUCCESS") {
+                msgBox.className = "msg-box success-style";
+                msgBox.innerHTML = `🎉 ${data.message}<br>👋 Xin chào: ${data.fullName}<br>🆔 UUID: ${data.userId}`;
+
+                // Ý ĐỒ TƯƠNG LAI: Ông có thể chuyển hướng sang trang tính năng order bằng lệnh:
+                // window.location.href = "/order.html";
+            } else {
+                msgBox.className = "msg-box error-style";
+                msgBox.innerText = `❌ Thất bại: ${data.message}`;
+            }
+        } catch (error) {
+            msgBox.style.display = "block";
+            msgBox.className = "msg-box error-style";
+            msgBox.innerText = "❌ Lỗi kết nối đến Server Spring Boot!";
+        }
+    }
+</script>
+</body>
+</html>
